@@ -36,7 +36,13 @@ void test_set(void) {
         scjson obj = make_object();
 
         scjson val = make_string("hello");
-        scj_set(obj, "name", val);
+        _scj_set(obj, NULL, val);
+        assert(obj->error.type == SCJ_ERR_INVALID_KEY);
+        assert(obj->value.object.map.count == 0);
+
+        /* A rejected insertion leaves ownership with the caller. */
+        _scj_set(obj, "name", val);
+        assert(obj->error.type == SCJ_OK);
 
         scjson out = _scj_map_get(obj, "name");
         assert(out != NULL);
@@ -44,12 +50,12 @@ void test_set(void) {
         assert(strcmp(out->value.string, "hello") == 0);
 
         scjson val2 = make_string("world");
-        scj_set(obj, "name", val2);
+        _scj_set(obj, "name", val2);
 
         scjson out2 = _scj_map_get(obj, "name");
         assert(out2 != NULL);
         assert(out2->type == SCJ_STRING);
         assert(strcmp(out2->value.string, "world") == 0);
 
-        scj_free(obj);
+        _scj_free(obj);
 }

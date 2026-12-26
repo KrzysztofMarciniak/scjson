@@ -8,6 +8,7 @@
 #include "../scj_add.h"
 #include "../scj_at.h"
 #include "../scj_len.h"
+#include "../scj_free.h"
 #include "../../scjson.h"
 
 static scjson make_array(void)
@@ -48,6 +49,9 @@ void test_at(void)
         scjson a = make_string("a");
         scjson b = make_string("b");
 
+        assert(_scj_at(arr, 0) == NULL);
+        assert(_scj_at(a, 0) == NULL);
+
         _scj_add(arr, a);
         assert(arr->error.type == SCJ_OK);
 
@@ -65,15 +69,9 @@ void test_at(void)
         assert(strcmp(x0->value.string, "a") == 0);
         assert(strcmp(x1->value.string, "b") == 0);
 
+        assert(_scj_at(arr, _scj_len(arr)) == NULL);
         assert(_scj_at(arr, 999) == NULL);
         assert(_scj_at(NULL, 0) == NULL);
 
-        free(a->value.string);
-        free(b->value.string);
-
-        free(a);
-        free(b);
-
-        free(arr->value.array.items);
-        free(arr);
+        _scj_free(arr);
 }

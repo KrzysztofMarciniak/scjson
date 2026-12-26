@@ -36,7 +36,8 @@ $(SHARED_LIB): $(PIC_OBJ)
 %.pic.o: %.c
 	$(CC) $(CFLAGS) $(PICFLAGS) -c $< -o $@
 
-test: $(OBJ) $(TEST_OBJ)
+# Keep public wrapper calls out of the internal test suite.
+test: $(filter-out scjson_wrappers.o,$(OBJ)) $(TEST_OBJ)
 	$(CC) $(CFLAGS) -o $(TEST_BIN) $^
 	./$(TEST_BIN)
 
