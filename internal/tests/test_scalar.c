@@ -43,13 +43,15 @@ void test_scalar(void) {
         scjson b = make_bool(1);
         scjson s = make_string();
 
-        assert(scj_num(n) == 42);
-        assert(scj_num(b) == 0);
-        assert(scj_num(NULL) == 0);
+        assert(_scj_num(n) == 42);
+        assert(_scj_num(b) == 0);
+        assert(_scj_num(s) == 0);
+        assert(_scj_num(NULL) == 0);
 
-        assert(scj_bool(b) == 1);
-        assert(scj_bool(n) == 0);
-        assert(scj_bool(NULL) == 0);
+        assert(_scj_bool(b) == 1);
+        assert(_scj_bool(n) == 0);
+        assert(_scj_bool(s) == 0);
+        assert(_scj_bool(NULL) == 0);
 
         free(n);
         free(b);

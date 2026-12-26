@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../scj_free.h"
 #include "../../scjson.h"
 #include "../scj_add.h"
 #include "../scj_len.h"
@@ -54,12 +55,14 @@ void test_add(void)
 
         assert(_scj_len(arr) == 2);
 
-        free(a->value.string);
-        free(b->value.string);
+        /* Force multiple growths and verify the original entries survive. */
+        for (size_t i = 0; i < 32; ++i) {
+                _scj_add(arr, make_string("extra"));
+                assert(arr->error.type == SCJ_OK);
+                assert(_scj_len(arr) == i + 3);
+        }
+        assert(arr->value.array.items[0] == a);
+        assert(arr->value.array.items[1] == b);
 
-        free(a);
-        free(b);
-
-        free(arr->value.array.items);
-        free(arr);
+        _scj_free(arr);
 }

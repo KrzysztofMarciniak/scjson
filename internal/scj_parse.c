@@ -29,7 +29,7 @@ static void set_error(scjson j, scj_error type, const char* msg, scj_lexer* l) {
 }
 
 static scjson parse_value(scj_lexer* l) {
-        scjson j = scj_new();
+        scjson j = _scj_new();
         if (!j) return NULL;
 
         if (!l) {
@@ -68,11 +68,11 @@ static scjson parse_value(scj_lexer* l) {
                         return j;
 
                 case SCJ_T_LBRACK:
-                        scj_free(j);
+                        _scj_free(j);
                         return parse_array(l);
 
                 case SCJ_T_LBRACE:
-                        scj_free(j);
+                        _scj_free(j);
                         return parse_object(l);
 
                 default:
@@ -83,7 +83,7 @@ static scjson parse_value(scj_lexer* l) {
 }
 
 static scjson parse_array(scj_lexer* l) {
-        scjson arr = scj_new();
+        scjson arr = _scj_new();
         if (!arr) return NULL;
 
         arr->type                 = SCJ_ARRAY;
@@ -105,13 +105,13 @@ static scjson parse_array(scj_lexer* l) {
                 }
 
                 if (val->error.type != SCJ_OK) {
-                        scj_free(arr);
+                        _scj_free(arr);
                         return val;
                 }
 
                 _scj_add(arr, val);
                 if (arr->error.type != SCJ_OK) {
-                        scj_free(val);
+                        _scj_free(val);
                         return arr;
                 }
 
@@ -128,7 +128,7 @@ static scjson parse_array(scj_lexer* l) {
 }
 
 static scjson parse_object(scj_lexer* l) {
-        scjson obj = scj_new();
+        scjson obj = _scj_new();
         if (!obj) return NULL;
 
         obj->type                      = SCJ_OBJECT;
@@ -174,14 +174,14 @@ static scjson parse_object(scj_lexer* l) {
 
                 if (val->error.type != SCJ_OK) {
                         free(key);
-                        scj_free(obj);
+                        _scj_free(obj);
                         return val;
                 }
 
                 _scj_map_set(obj, key, val);
                 if (obj->error.type != SCJ_OK) {
                         free(key);
-                        scj_free(val);
+                        _scj_free(val);
                         return obj;
                 }
 
@@ -200,7 +200,7 @@ static scjson parse_object(scj_lexer* l) {
 }
 
 scjson _scj_parse(const char* text) {
-        scjson root = scj_new();
+        scjson root = _scj_new();
         if (!root) return NULL;
 
         if (!text) {
@@ -226,7 +226,7 @@ scjson _scj_parse(const char* text) {
         }
 
         if (node->error.type != SCJ_OK) {
-                scj_free(root);
+                _scj_free(root);
                 return node;
         }
 

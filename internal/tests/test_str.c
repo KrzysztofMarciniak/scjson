@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "../scj_str.h"
+#include "../scj_free.h"
 #include "../../scjson.h"
 
 static scjson make_string(const char* s) {
@@ -32,12 +33,12 @@ void test_str(void) {
         scjson s = make_string("hello");
         scjson n = make_number();
 
-        assert(scj_str(s) != NULL);
-        assert(strcmp(scj_str(s), "hello") == 0);
+        assert(_scj_str(s) != NULL);
+        assert(strcmp(_scj_str(s), "hello") == 0);
 
-        assert(scj_str(n) == NULL);
-        assert(scj_str(NULL) == NULL);
+        assert(_scj_str(n) == NULL);
+        assert(_scj_str(NULL) == NULL);
 
-        free(s);
-        free(n);
+        _scj_free(s);
+        _scj_free(n);
 }

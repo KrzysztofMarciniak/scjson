@@ -14,8 +14,8 @@ void test_map_get(void)
         scjson obj;
         scjson value;
 
-        obj = scj_new();
-        value = scj_new();
+        obj = _scj_new();
+        value = _scj_new();
 
         obj->type = SCJ_OBJECT;
 

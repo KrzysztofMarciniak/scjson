@@ -8,19 +8,20 @@
 
 #include "../scj_free.h"
 #include "../scj_new.h"
+#include "../scj_new_typed.h"
 #include "../../scjson.h"
 
 static void test_new_not_null(void)
 {
-        scjson j = scj_new();
+        scjson j = _scj_new();
         assert(j != NULL);
 
-        scj_free(j);
+        _scj_free(j);
 }
 
 static void test_new_initial_state(void)
 {
-        scjson j = scj_new();
+        scjson j = _scj_new();
         assert(j != NULL);
 
         assert(j->type == SCJ_NULL);
@@ -37,32 +38,32 @@ static void test_new_initial_state(void)
         assert(j->value.number == 0);
         assert(j->value.boolean == 0);
 
-        scj_free(j);
+        _scj_free(j);
 }
 
 static void test_new_error_state(void)
 {
-        scjson j = scj_new();
+        scjson j = _scj_new();
         assert(j != NULL);
 
         assert(j->error.type == SCJ_OK);
         assert(j->error.message == NULL);
 
-        scj_free(j);
+        _scj_free(j);
 }
 
 static void test_free_null_safety(void)
 {
-        scj_free(NULL);
+        _scj_free(NULL);
 }
 
 static void test_free_object_chain(void)
 {
-        scjson root = scj_new();
+        scjson root = _scj_new();
         assert(root != NULL);
 
-        scjson child = scj_new();
-        scjson leaf  = scj_new();
+        scjson child = _scj_new();
+        scjson leaf  = _scj_new();
 
         root->type = SCJ_OBJECT;
         root->value.object.map.capacity = 1;
@@ -93,12 +94,12 @@ static void test_free_object_chain(void)
         child->value.object.map.buckets[0] = n2;
         child->value.object.map.count = 1;
 
-        scj_free(root);
+        _scj_free(root);
 }
 
 static void test_free_array_chain(void)
 {
-        scjson arr = scj_new();
+        scjson arr = _scj_new();
         assert(arr != NULL);
 
         arr->type = SCJ_ARRAY;
@@ -106,23 +107,32 @@ static void test_free_array_chain(void)
         arr->value.array.items = calloc(2, sizeof(scjson));
         assert(arr->value.array.items != NULL);
 
-        scjson a = scj_new();
-        scjson b = scj_new();
+        scjson a = _scj_new();
+        scjson b = _scj_new();
 
         arr->value.array.items[0] = a;
         arr->value.array.items[1] = b;
         arr->value.array.count = 2;
 
-        scj_free(arr);
+        _scj_free(arr);
 }
 
-/* ---------------- NEW TEST: typed ---------------- */
+static scjson make_typed(scj_type type, ...)
+{
+        va_list args;
+        va_start(args, type);
+        scjson value = _scj_vnew_typed(type, args);
+        va_end(args);
+        return value;
+}
 
 static void test_new_typed(void)
 {
-        scjson s = scj_new_typed(SCJ_STRING, "hello");
-        scjson n = scj_new_typed(SCJ_NUMBER, 42.0);
-        scjson b = scj_new_typed(SCJ_BOOL, 1);
+        char text[] = "hello";
+        scjson s = make_typed(SCJ_STRING, (const char*)text);
+        text[0] = 'H'; /* The new string must own a copy. */
+        scjson n = make_typed(SCJ_NUMBER, 42.0);
+        scjson b = make_typed(SCJ_BOOL, 1);
 
         assert(s != NULL);
         assert(n != NULL);
@@ -137,9 +147,9 @@ static void test_new_typed(void)
         assert(b->type == SCJ_BOOL);
         assert(b->value.boolean == 1);
 
-        scj_free(s);
-        scj_free(n);
-        scj_free(b);
+        _scj_free(s);
+        _scj_free(n);
+        _scj_free(b);
 }
 
 void test_new_free(void)

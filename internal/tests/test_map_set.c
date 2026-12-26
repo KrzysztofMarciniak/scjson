@@ -11,7 +11,7 @@ void test_map_set(void)
 {
         scjson obj;
 
-        obj = scj_new();
+        obj = _scj_new();
         obj->type = SCJ_OBJECT;
 
         _scj_map_init(obj);
@@ -20,5 +20,5 @@ void test_map_set(void)
 
         assert(obj->value.object.map.count == 1);
 
-        scj_free(obj);
+        _scj_free(obj);
 }

@@ -8,6 +8,7 @@
 
 #include "../scj_get.h"
 #include "../scj_set.h"
+#include "../scj_free.h"
 #include "../../scjson.h"
 
 static scjson make_object(void)
@@ -61,8 +62,5 @@ void test_get(void)
 
         assert(missing == NULL);
 
-        free(val->value.string);
-        free(val);
-
-        free(obj);
+        _scj_free(obj);
 }

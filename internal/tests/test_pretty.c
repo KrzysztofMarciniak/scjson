@@ -9,6 +9,7 @@
 #include "../scj_add.h"
 #include "../scj_pretty.h"
 #include "../scj_set.h"
+#include "../scj_free.h"
 #include "../../scjson.h"
 
 static scjson obj(void) {
@@ -72,22 +73,22 @@ static int contains(const char* haystack, const char* needle) {
 static void test_pretty_scalar(void) {
         scjson j = num(42);
 
-        char* out = scj_pretty(j);
+        char* out = _scj_pretty(j);
 
         assert(contains(out, "42"));
 
         free(out);
-        free(j);
+        _scj_free(j);
 }
 
 static void test_pretty_array_flat(void) {
         scjson a = arr();
 
-        scj_add(a, num(1));
-        scj_add(a, num(2));
-        scj_add(a, num(3));
+        _scj_add(a, num(1));
+        _scj_add(a, num(2));
+        _scj_add(a, num(3));
 
-        char* out = scj_pretty(a);
+        char* out = _scj_pretty(a);
 
         /* structure checks */
         assert(contains(out, "["));
@@ -101,16 +102,16 @@ static void test_pretty_array_flat(void) {
         assert(contains(out, "  ")); /* indentation */
 
         free(out);
-        free(a);
+        _scj_free(a);
 }
 
 static void test_pretty_object_flat(void) {
         scjson o = obj();
 
-        scj_set(o, "a", num(1));
-        scj_set(o, "b", str("x"));
+        _scj_set(o, "a", num(1));
+        _scj_set(o, "b", str("x"));
 
-        char* out = scj_pretty(o);
+        char* out = _scj_pretty(o);
 
         assert(contains(out, "{"));
         assert(contains(out, "}"));
@@ -123,20 +124,20 @@ static void test_pretty_object_flat(void) {
         assert(contains(out, ": "));
 
         free(out);
-        free(o);
+        _scj_free(o);
 }
 
 static void test_pretty_nested_array(void) {
         scjson a     = arr();
         scjson inner = arr();
 
-        scj_add(inner, num(10));
-        scj_add(inner, num(20));
+        _scj_add(inner, num(10));
+        _scj_add(inner, num(20));
 
-        scj_add(a, inner);
-        scj_add(a, num(30));
+        _scj_add(a, inner);
+        _scj_add(a, num(30));
 
-        char* out = scj_pretty(a);
+        char* out = _scj_pretty(a);
 
         assert(contains(out, "10"));
         assert(contains(out, "20"));
@@ -146,17 +147,17 @@ static void test_pretty_nested_array(void) {
         assert(contains(out, "  "));
 
         free(out);
-        free(a);
+        _scj_free(a);
 }
 
 static void test_pretty_nested_object(void) {
         scjson o     = obj();
         scjson child = obj();
 
-        scj_set(child, "x", num(99));
-        scj_set(o, "child", child);
+        _scj_set(child, "x", num(99));
+        _scj_set(o, "child", child);
 
-        char* out = scj_pretty(o);
+        char* out = _scj_pretty(o);
 
         assert(contains(out, "\"child\""));
         assert(contains(out, "\"x\""));
@@ -166,20 +167,20 @@ static void test_pretty_nested_object(void) {
         assert(contains(out, "  "));
 
         free(out);
-        free(o);
+        _scj_free(o);
 }
 
 static void test_pretty_mixed(void) {
         scjson o = obj();
         scjson a = arr();
 
-        scj_add(a, str("hello"));
-        scj_add(a, boolean(1));
+        _scj_add(a, str("hello"));
+        _scj_add(a, boolean(1));
 
-        scj_set(o, "arr", a);
-        scj_set(o, "num", num(123));
+        _scj_set(o, "arr", a);
+        _scj_set(o, "num", num(123));
 
-        char* out = scj_pretty(o);
+        char* out = _scj_pretty(o);
 
         assert(contains(out, "\"arr\""));
         assert(contains(out, "\"num\""));
@@ -190,7 +191,7 @@ static void test_pretty_mixed(void) {
         assert(contains(out, "\n"));
 
         free(out);
-        free(o);
+        _scj_free(o);
 }
 
 void test_pretty(void) {

@@ -1,7 +1,7 @@
 /* vi: set sw=8 ts=8: */
-#include "../scjson.h"
+#include "scj_error.h"
 
-const char* scj_error_string(scj_error error) {
+const char* _scj_error_string(scj_error error) {
         switch (error) {
                 case SCJ_OK:
                         return "SCJSON: no error";

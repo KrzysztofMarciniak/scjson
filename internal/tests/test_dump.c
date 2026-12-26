@@ -9,6 +9,7 @@
 #include "../scj_add.h"
 #include "../scj_dump.h"
 #include "../scj_set.h"
+#include "../scj_free.h"
 #include "../../scjson.h"
 
 static scjson obj(void)
@@ -105,11 +106,9 @@ static void test_scalars(void)
         free(db);
         free(ds);
 
-        free(s->value.string);
-
-        free(n);
-        free(b);
-        free(s);
+        _scj_free(n);
+        _scj_free(b);
+        _scj_free(s);
 }
 
 
@@ -122,8 +121,7 @@ static void test_string_escape(void)
         char* out = _scj_dump(s);
         assert(strcmp(out, "\"A\\u0001B\"") == 0);
         free(out);
-        free(s->value.string);
-        free(s);
+        _scj_free(s);
 }
 
 static void test_array_flat(void)
@@ -143,8 +141,7 @@ static void test_array_flat(void)
         assert(strstr(out, "]") != NULL);
 
         free(out);
-        free(a->value.array.items);
-        free(a);
+        _scj_free(a);
 }
 
 static void test_object_flat(void)
@@ -164,7 +161,7 @@ static void test_object_flat(void)
         assert(strstr(out, "\"x\"") != NULL);
 
         free(out);
-        free(o);
+        _scj_free(o);
 }
 
 static void test_nested_array(void)
@@ -187,12 +184,7 @@ static void test_nested_array(void)
         assert(strstr(out, "3") != NULL);
 
         free(out);
-
-        free(inner->value.array.items);
-        free(inner);
-
-        free(a->value.array.items);
-        free(a);
+        _scj_free(a);
 }
 
 static void test_nested_object(void)
@@ -210,9 +202,7 @@ static void test_nested_object(void)
         assert(strstr(out, "10") != NULL);
 
         free(out);
-
-        free(inner);
-        free(o);
+        _scj_free(o);
 }
 
 static void test_mixed(void)
@@ -235,11 +225,7 @@ static void test_mixed(void)
         assert(strstr(out, "true") != NULL);
 
         free(out);
-
-        free(a->value.array.items);
-        free(a);
-
-        free(o);
+        _scj_free(o);
 }
 
 void test_dump(void)

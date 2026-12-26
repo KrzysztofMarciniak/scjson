@@ -4,6 +4,7 @@
 #include "internal/scj_at.h"
 #include "internal/scj_bool.h"
 #include "internal/scj_dump.h"
+#include "internal/scj_error.h"
 #include "internal/scj_free.h"
 #include "internal/scj_get.h"
 #include "internal/scj_has.h"
@@ -24,6 +25,10 @@ scjson scj_at(scjson self, size_t index) { return _scj_at(self, index); }
 int scj_bool(scjson self) { return _scj_bool(self); }
 
 char* scj_dump(scjson self) { return _scj_dump(self); }
+
+const char* scj_error_string(scj_error error) {
+        return _scj_error_string(error);
+}
 
 void scj_free(scjson obj) { _scj_free(obj); }
 
