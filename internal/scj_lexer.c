@@ -53,6 +53,11 @@ void scj_lexer_pushback(scj_lexer* l, scj_token t) {
 }
 
 /* -------------------- Lexing functions -------------------- */
+static int is_hex_digit(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+               (c >= 'A' && c <= 'F');
+}
+
 static scj_token lex_string(scj_lexer* l) {
         scj_token t = scj_token_init();
         if (!l || peek(l) != '"') {
@@ -60,36 +65,72 @@ static scj_token lex_string(scj_lexer* l) {
                 return t;
         }
 
-        size_t start = ++l->pos;// skip opening quote
-        l->column++;
+        t.line     = l->line;
+        t.column   = l->column;
+        t.position = l->pos;
+
+        advance(l);  // skip opening quote
+        size_t start = l->pos;
 
         while (l->pos < l->len) {
-                char c = l->src[l->pos];
+                unsigned char c = (unsigned char)l->src[l->pos];
 
                 if (c == '"') break;
+                if (c < 0x20) {
+                        t.type = SCJ_T_ERROR;
+                        return t;
+                }
                 if (c == '\\') {
-                        if (l->pos + 1 < l->len) {
-                                l->pos += 2;
-                                l->column += 2;
-                        } else {
-                                l->pos++;
-                                l->column++;
+                        advance(l);
+                        if (l->pos >= l->len) {
+                                t.type = SCJ_T_ERROR;
+                                return t;
+                        }
+                        char esc = peek(l);
+                        switch (esc) {
+                                case '"':
+                                case '\\':
+                                case '/':
+                                case 'b':
+                                case 'f':
+                                case 'n':
+                                case 'r':
+                                case 't':
+                                        advance(l);
+                                        break;
+                                case 'u':
+                                        advance(l);
+                                        for (int i = 0; i < 4; i++) {
+                                                if (l->pos >= l->len ||
+                                                    !is_hex_digit(
+                                                        l->src[l->pos])) {
+                                                        t.type = SCJ_T_ERROR;
+                                                        return t;
+                                                }
+                                                advance(l);
+                                        }
+                                        break;
+                                default:
+                                        t.type = SCJ_T_ERROR;
+                                        return t;
                         }
                         continue;
                 }
 
-                l->pos++;
-                l->column++;
+                advance(l);
+        }
+
+        if (peek(l) != '"') {
+                t.type = SCJ_T_ERROR;
+                return t;
         }
 
         size_t end = l->pos;
-        if (peek(l) == '"') advance(l);
+        advance(l);  // skip closing quote
 
-        t.type   = SCJ_T_STRING;
-        t.start  = l->src + start;
-        t.len    = end - start;
-        t.line   = l->line;
-        t.column = l->column;
+        t.type  = SCJ_T_STRING;
+        t.start = l->src + start;
+        t.len   = end - start;
 
         return t;
 }
@@ -109,6 +150,7 @@ static scj_token lex_keyword(scj_lexer* l) {
         t.start     = l->src + l->pos;
         t.line      = l->line;
         t.column    = l->column;
+        t.position  = l->pos;
 
         if (match_kw(l, "true")) {
                 t.type = SCJ_T_TRUE;
@@ -135,29 +177,73 @@ static scj_token lex_keyword(scj_lexer* l) {
 
 static scj_token lex_number(scj_lexer* l) {
         scj_token t  = scj_token_init();
+        t.line       = l->line;
+        t.column     = l->column;
+        t.position   = l->pos;
         size_t start = l->pos;
 
-        if (peek(l) == '-' || peek(l) == '+') advance(l);
+        if (peek(l) == '-') advance(l);
 
-        int dot_seen = 0;
-        while (l->pos < l->len) {
-                char c = peek(l);
-                if (isdigit(c)) {
-                        advance(l);
-                } else if (c == '.' && !dot_seen) {
-                        dot_seen = 1;
-                        advance(l);
-                } else {
-                        break;
+        char c = peek(l);
+        if (c == '0') {
+                advance(l);
+                if (isdigit((unsigned char)peek(l))) {
+                        t.type = SCJ_T_ERROR;
+                        return t;
                 }
+        } else if (c >= '1' && c <= '9') {
+                while (isdigit((unsigned char)peek(l))) advance(l);
+        } else {
+                t.type = SCJ_T_ERROR;
+                return t;
+        }
+
+        if (peek(l) == '.') {
+                advance(l);
+                if (!isdigit((unsigned char)peek(l))) {
+                        t.type = SCJ_T_ERROR;
+                        return t;
+                }
+                while (isdigit((unsigned char)peek(l))) advance(l);
+        }
+
+        if (peek(l) == 'e' || peek(l) == 'E') {
+                advance(l);
+                if (peek(l) == '+' || peek(l) == '-') advance(l);
+                if (!isdigit((unsigned char)peek(l))) {
+                        t.type = SCJ_T_ERROR;
+                        return t;
+                }
+                while (isdigit((unsigned char)peek(l))) advance(l);
+        }
+
+        size_t len = l->pos - start;
+        char stack_buf[64];
+        char* buf = stack_buf;
+        if (len >= sizeof(stack_buf)) {
+                buf = (char*)malloc(len + 1);
+                if (!buf) {
+                        t.type = SCJ_T_ERROR;
+                        return t;
+                }
+        }
+        memcpy(buf, l->src + start, len);
+        buf[len] = '\0';
+
+        char* endptr = NULL;
+        double val   = strtod(buf, &endptr);
+        int ok       = (endptr == buf + len);
+        if (buf != stack_buf) free(buf);
+
+        if (!ok) {
+                t.type = SCJ_T_ERROR;
+                return t;
         }
 
         t.type   = SCJ_T_NUMBER;
         t.start  = l->src + start;
-        t.len    = l->pos - start;
-        t.number = strtod(t.start, NULL);
-        t.line   = l->line;
-        t.column = l->column;
+        t.len    = len;
+        t.number = val;
 
         return t;
 }
@@ -176,6 +262,7 @@ scj_token scj_lexer_next(scj_lexer* l) {
         scj_token t = scj_token_init();
         t.line      = l->line;
         t.column    = l->column;
+        t.position  = l->pos;
 
         char c = peek(l);
         if (c == '\0') {
@@ -212,8 +299,8 @@ scj_token scj_lexer_next(scj_lexer* l) {
                         return lex_string(l);
         }
 
-        if (isalpha(c)) return lex_keyword(l);
-        if (isdigit(c) || c == '-' || c == '+') return lex_number(l);
+        if (isalpha((unsigned char)c)) return lex_keyword(l);
+        if (isdigit((unsigned char)c) || c == '-') return lex_number(l);
 
         advance(l);
         t.type = SCJ_T_ERROR;
